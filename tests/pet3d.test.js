@@ -1,0 +1,22 @@
+﻿const test=require('node:test');
+const assert=require('node:assert/strict');
+const pet3d=require('../app/static/pet3d.js');
+const path=require('node:path');
+const fs=require('node:fs');
+const root=path.resolve(__dirname,'..');
+test('la esfera low-poly genera triángulos con normales e índices válidos',()=>{const mesh=pet3d.buildSphereMesh(8,10),vertices=8*10*6;assert.equal(mesh.positions.length,vertices*3);assert.equal(mesh.normals.length,mesh.positions.length);assert.equal(mesh.indices.length,vertices);assert.ok(Math.max(...mesh.indices)<vertices);assert.ok(mesh.normals.every(Number.isFinite));});
+test('el collar azul fijo tiene una malla toroidal de WebGL',()=>{const mesh=pet3d.buildTorusMesh(.5,.06,24,8);assert.equal(mesh.positions.length,25*9*3);assert.equal(mesh.indices.length,24*8*6);assert.ok(mesh.positions.every(Number.isFinite));assert.equal(pet3d.COLORS.collar,'#1478e7');});
+test('la interfaz usa seis vistas 3D y carga el motor antes del juego',()=>{const html=fs.readFileSync(path.join(root,'app/static/index.html'),'utf8');for(const id of ['welcome-canvas','setup-canvas','ready-canvas','game-canvas','bath-canvas','interaction-canvas'])assert.match(html,new RegExp(`id="${id}"`));assert.ok(html.indexOf('pet3d.js')<html.indexOf('game.js'));});
+test('la bienvenida ocupa la pantalla y el baño exige arrastrar herramientas',()=>{const html=fs.readFileSync(path.join(root,'app/static/index.html'),'utf8'),css=fs.readFileSync(path.join(root,'app/static/styles.css'),'utf8'),js=fs.readFileSync(path.join(root,'app/static/game.js'),'utf8');assert.match(css,/body\.welcome-open #onboarding[\s\S]*?100vw/);assert.match(html,/id="bath-tool"/);assert.match(js,/bath-tool[\s\S]*pointerdown/);assert.match(js,/bathZoneAt/);assert.match(js,/setBathPhase\('soap'\)/);assert.match(js,/state\.clean=Math\.min\(100,state\.clean\+36\)/);});
+test('el baño tiene tres etapas y v1 no muestra controles de accesorios',()=>{const html=fs.readFileSync(path.join(root,'app/static/index.html'),'utf8'),js=fs.readFileSync(path.join(root,'app/static/game.js'),'utf8');assert.doesNotMatch(html,/accessory-options|collar-options/);assert.match(js,/wet:\{title:/);assert.match(js,/soap:\{title:/);assert.match(js,/rinse:\{title:/);assert.match(js,/start-button[\s\S]*?bark\(\)/);});
+test('los recursos locales de las escenas existen',()=>{for(const file of ['cover.jpeg','meadow-background.png','patio-background.png'])assert.ok(fs.existsSync(path.join(root,'app/static/assets',file)),`${file} existe`);});
+
+test('comida y juego requieren arrastre y el perro ladra al interactuar',()=>{const html=fs.readFileSync(path.join(root,'app/static/index.html'),'utf8'),js=fs.readFileSync(path.join(root,'app/static/game.js'),'utf8');assert.match(html,/id="care-play-screen"/);assert.match(html,/id="care-item"/);assert.match(js,/mode==='feed'\|\|mode==='play'\)\{openCare/);assert.match(js,/pointerdown[\s\S]*pointermove[\s\S]*pointerup/);assert.match(js,/function completeCare\(\)[\s\S]*void bark\(\)/);assert.match(js,/\$\('pet-puppy'\)[\s\S]*void bark\(\)/);});
+
+test('la interfaz no muestra signos de interrogacion ni caracteres rotos',()=>{const html=fs.readFileSync(path.join(root,'app/static/index.html'),'utf8');assert.doesNotMatch(html,/[?�\uFFFD]/);});
+
+test('tocar al perro dispara el ladrido y la pelota rebota al lanzarla',()=>{const css=fs.readFileSync(path.join(root,'app/static/styles.css'),'utf8'),js=fs.readFileSync(path.join(root,'app/static/game.js'),'utf8');assert.match(js,/pet-puppy.*pointerdown.*bark/);assert.match(js,/ball-bouncing/);assert.match(css,/@keyframes ball-bounce/);});
+
+test('el ladrido usa un archivo WAV valido y la zona de patas es amplia',()=>{const js=fs.readFileSync(path.join(root,'app/static/game.js'),'utf8'),wav=fs.readFileSync(path.join(root,'app/static/assets/dog-bark.wav'));assert.equal(wav.toString('ascii',0,4),'RIFF');assert.match(js,/new Audio\('assets\/dog-bark\.wav'\)/);assert.match(js,/ratio<\.63\?'body':'paws'/);assert.match(js,/delta\/\.42/);});
+
+test('la version movil y el flujo de compartir estan preparados',()=>{const html=fs.readFileSync(path.join(root,'app/static/index.html'),'utf8'),css=fs.readFileSync(path.join(root,'app/static/styles.css'),'utf8'),js=fs.readFileSync(path.join(root,'app/static/game.js'),'utf8'),workflow=fs.readFileSync(path.join(root,'.github/workflows/pages.yml'),'utf8');assert.match(css,/@media\(max-width:600px\)/);assert.match(html,/id="share-button"/);assert.match(js,/navigator\.share/);assert.match(workflow,/actions\/deploy-pages@v4/);});

@@ -1,0 +1,1 @@
+﻿Lee `AGENTS.md`, `docs/project-info.md` y `PLAN.md` antes de trabajar en My Pet. Respeta las fases y espera aprobación antes de iniciar una nueva. No hagas commit hasta que la usuaria apruebe la fase terminada.
